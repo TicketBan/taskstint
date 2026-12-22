@@ -20,8 +20,7 @@ user=tester
 id $user >/dev/null 2>&1 || root_do useradd -m -s /bin/bash $user
 echo "$user ALL=(ALL) NOPASSWD:ALL" | root_do tee /etc/sudoers.d/$user >/dev/null
 home=/home/$user data=$home/.config/Taskstint
-as() { root_do -u $user -H "$@"; }
-[ "$(id -u)" = 0 ] && as() { sudo -u $user -H "$@"; }
+as() { sudo -u $user -H env -u XDG_CONFIG_HOME -u XDG_DATA_HOME "$@"; } # CI runners set these for their own account
 work=$(mktemp -d); chmod 755 "$work"
 cp "$file" "$work/"; pkg=$work/$(basename "$file"); chmod 644 "$pkg"
 

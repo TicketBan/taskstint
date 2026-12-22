@@ -13,7 +13,7 @@ function clipped(skipNames) {
     const say = (why) => out.push(`${why}: <${el.tagName.toLowerCase()} class="${el.className}"> ${text || el.placeholder}`);
     if (el.tagName === 'SELECT') {
       pen.font = css.font;
-      const need = pen.measureText(el.selectedOptions[0]?.text || '').width + parseFloat(css.paddingLeft) + parseFloat(css.paddingRight);
+      const need = pen.measureText(el.selectedOptions[0]?.text || '').width + parseFloat(css.paddingLeft) + parseFloat(css.paddingRight) + 16; // and the arrow
       if (need > el.clientWidth + 1 && !el.closest('#thread')) say('select');
       continue;
     }
