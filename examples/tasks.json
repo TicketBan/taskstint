@@ -1,0 +1,18 @@
+{
+  "projects": [
+    {"key": "WEB", "name": "Website"},
+    {"key": "MOB", "name": "Mobile app"}
+  ],
+  "issues": [
+    {"key": "WEB-1", "title": "New customer account", "type": "epic", "status": "in progress", "priority": "high", "assignee": "Emma Clark", "description": "Bring profile, orders and settings together in one section."},
+    {"key": "WEB-2", "title": "Build the profile page", "type": "story", "status": "in progress", "priority": "high", "assignee": "Emma Clark", "parent": "WEB-1", "estimate": "1d", "timeSpent": "3h 20m", "labels": ["frontend"], "comments": [{"author": "Liam Novak", "text": "Mockup updated, spacing now follows the 8 px grid."}]},
+    {"key": "WEB-3", "title": "Phone number is not saved", "type": "bug", "status": "to do", "priority": "critical", "assignee": "Liam Novak", "parent": "WEB-1", "estimate": "2h", "labels": ["backend", "profile"], "description": "Steps: open the profile, change the number, click Save. After reloading, the old number is back."},
+    {"key": "WEB-4", "title": "Validate the number on the server", "type": "subtask", "status": "to do", "priority": "medium", "assignee": "Liam Novak", "parent": "WEB-3", "estimate": "45m"},
+    {"key": "WEB-5", "title": "Order history with a date filter", "type": "story", "status": "in review", "priority": "medium", "assignee": "Olivia Reed", "parent": "WEB-1", "estimate": "6h", "timeSpent": "6h 40m", "labels": ["frontend"]},
+    {"key": "WEB-6", "title": "Connect analytics", "type": "task", "status": "done", "priority": "low", "assignee": "Olivia Reed", "estimate": "3h", "timeSpent": "2h 15m"},
+    {"key": "WEB-7", "title": "Dark theme", "type": "story", "status": "backlog", "priority": "low", "labels": ["frontend"]},
+    {"key": "WEB-8", "title": "Speed up the home page", "type": "task", "status": "backlog", "priority": "medium", "estimate": "2d"},
+    {"key": "MOB-1", "title": "Fingerprint sign-in", "type": "story", "status": "to do", "priority": "medium", "assignee": "Emma Clark", "estimate": "5h"},
+    {"key": "MOB-2", "title": "Crash when the screen rotates", "type": "bug", "status": "in progress", "priority": "high", "assignee": "Olivia Reed", "estimate": "3h", "timeSpent": "1h 10m"}
+  ]
+}

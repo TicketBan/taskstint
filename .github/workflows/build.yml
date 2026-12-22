@@ -1,0 +1,147 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    name: Windows build
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm test
+      - run: npm run test:e2e
+      - run: npm run dist
+      - run: npm run installer
+      - uses: actions/upload-artifact@v7
+        with:
+          name: windows
+          path: |
+            dist/Taskstint-Setup-*.exe
+            dist/Taskstint-*-portable.zip
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with: { name: windows-failure, path: dist/e2e, if-no-files-found: ignore }
+
+  linux:
+    name: Linux build
+    runs-on: ubuntu-22.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: sudo chown root node_modules/electron/dist/chrome-sandbox && sudo chmod 4755 node_modules/electron/dist/chrome-sandbox
+      - run: npm test
+      - run: xvfb-run -a -s "-screen 0 1400x900x24" npm run test:e2e
+      - run: npm run dist
+      - run: npm run linux
+      - uses: actions/upload-artifact@v7
+        with:
+          name: linux
+          path: |
+            dist/*.deb
+            dist/*.tar.gz
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with: { name: linux-failure, path: dist/e2e, if-no-files-found: ignore }
+
+  # Fresh machines that only get the finished packages.
+  check-windows:
+    name: Install on Windows
+    needs: windows
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - uses: actions/download-artifact@v8
+        with: { name: windows, path: packages }
+      - name: Setup program
+        shell: powershell
+        run: ./test/installer.ps1 -Setup (Get-Item packages/Taskstint-Setup-*.exe).FullName -Work "$env:RUNNER_TEMP\setup-test" -Real
+      - name: Version without installation
+        shell: powershell
+        run: |
+          Expand-Archive (Get-Item packages/*-portable.zip) "$env:RUNNER_TEMP\portable"
+          $env:TASKSTINT_EXE = (Get-Item "$env:RUNNER_TEMP\portable\*\Taskstint.exe").FullName
+          node test/e2e/app.js
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          node test/e2e/share.js
+          exit $LASTEXITCODE
+
+  check-linux:
+    name: Install on ${{ matrix.image }} (${{ matrix.kind }})
+    needs: linux
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { image: host, kind: deb }
+          - { image: host, kind: tar }
+          - { image: "ubuntu:22.04", kind: deb }
+          - { image: "ubuntu:24.04", kind: deb }
+          - { image: "debian:12", kind: deb }
+          - { image: "debian:13", kind: deb }
+          - { image: "debian:13", kind: tar }
+          - { image: "fedora:latest", kind: tar }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - uses: actions/download-artifact@v8
+        with: { name: linux, path: packages }
+      - name: Install, open, update and remove
+        run: |
+          sudo cp -r . /opt/src && sudo chmod -R a+rX /opt/src
+          file=$(ls packages/*.${{ matrix.kind == 'deb' && 'deb' || 'tar.gz' }})
+          if [ "${{ matrix.image }}" = host ]; then
+            /opt/src/test/linux.sh ${{ matrix.kind }} "/opt/src/$file"
+          else
+            docker run --rm --privileged --shm-size=1g -v /opt/src:/opt/src:ro -v "$(command -v node):/usr/local/bin/node:ro" \
+              "${{ matrix.image }}" bash /opt/src/test/linux.sh ${{ matrix.kind }} "/opt/src/$file"
+          fi
+
+  release:
+    name: Release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [check-windows, check-linux]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: { path: packages, merge-multiple: true }
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=${GITHUB_REF_NAME#v}
+          test "$version" = "$(node -p "require('./package.json').version")"
+          awk -v v="## $version" '$0 == v {on=1; next} /^## / {on=0} on' CHANGELOG.md > notes.md
+          test -s notes.md
+          printf '\nThe Windows installer is not code-signed, so SmartScreen may show a warning: **More info → Run anyway**. Check the files against `SHA256SUMS.txt`.\n' >> notes.md
+          cd packages
+          test "$(ls | wc -l)" = 4
+          sha256sum * > SHA256SUMS.txt
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "Taskstint $version" --notes-file ../notes.md *

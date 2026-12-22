@@ -1,0 +1,18 @@
+[Desktop Entry]
+Type=Application
+Name=Taskstint
+GenericName=Task and time tracker
+GenericName[uk]=Облік завдань і часу
+GenericName[ru]=Учёт задач и времени
+GenericName[de]=Aufgaben- und Zeiterfassung
+GenericName[es]=Control de tareas y tiempo
+GenericName[fr]=Suivi des tâches et du temps
+GenericName[pl]=Rejestr zadań i czasu
+GenericName[zh]=任务和时间记录
+Comment=Task tracker with a timer on every task
+Exec=taskstint
+Icon=taskstint
+Terminal=false
+Categories=Office;ProjectManagement;
+Keywords=task;time;timer;kanban;board;timesheet;
+StartupWMClass=Taskstint

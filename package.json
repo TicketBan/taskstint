@@ -1,0 +1,35 @@
+{
+  "name": "taskstint",
+  "productName": "Taskstint",
+  "version": "1.0.0",
+  "description": "Task tracker with a timer on every task",
+  "author": "TicketBan",
+  "license": "MIT",
+  "homepage": "https://github.com/TicketBan/taskstint",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/TicketBan/taskstint.git"
+  },
+  "bugs": "https://github.com/TicketBan/taskstint/issues",
+  "private": true,
+  "main": "main.js",
+  "desktopName": "taskstint.desktop",
+  "scripts": {
+    "start": "electron .",
+    "test": "node test/run.js",
+    "test:e2e": "node test/e2e/app.js && node test/e2e/share.js && node test/e2e/languages.js",
+    "dist": "node installer/pack.js",
+    "installer": "node installer/build.js",
+    "linux": "node packaging/linux/build.js",
+    "licenses": "node tools/licenses.js",
+    "icons": "electron installer/icon.js"
+  },
+  "dependencies": {
+    "hyperswarm": "4.17.2"
+  },
+  "devDependencies": {
+    "@electron/packager": "^18.4.4",
+    "electron": "^41.7.1",
+    "playwright-core": "1.56.1"
+  }
+}
