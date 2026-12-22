@@ -60,7 +60,7 @@ Start-Process "$T\silent\Uninstall.exe" '/uninstall', '/LANG=en'; $w = Win 'Unin
 (ById $w 'Option').GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern).Toggle()
 Click $w 'Uninstall'; [void](Until 'uninstalled' 60 { El $w 'Taskstint removed' }); Click $w 'Close'
 Ok (-not (Test-Path "$T\sys\data")) 'data is deleted only when the box is ticked'
-$q = Start-Process $Setup '/S', '/nodesktop', "/D=$T\silent" -PassThru -Wait; [void](New-Item -ItemType Directory "$T\sys\data"); Set-Content "$T\sys\data\data.json" '{}'
+$q = Start-Process $Setup '/S', '/nodesktop', "/D=$T\silent" -PassThru -Wait; Ok ($q.ExitCode -eq 0) "silent install right after the uninstaller was closed (exit code $($q.ExitCode))"; [void](New-Item -ItemType Directory "$T\sys\data"); Set-Content "$T\sys\data\data.json" '{}'
 Start-Process "$T\silent\Uninstall.exe" '/uninstall', '/S'; [void](Until 'silent uninstall' 40 { -not (Test-Path "$T\silent") -and -not (Test-Path $key) }); Ok (Test-Path "$T\sys\data\data.json") 'silent uninstall keeps data'
 
 # Damaged file

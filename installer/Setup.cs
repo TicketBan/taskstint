@@ -513,8 +513,10 @@ static class Program
                 Process.Start(new ProcessStartInfo(copy, "/uninstall \"/D=" + Path.GetDirectoryName(Engine.Self) + "\"" + (silent ? " /S" : "") + " /LANG=" + L.Lang) { UseShellExecute = false, WorkingDirectory = Path.GetTempPath() });
                 return 0;
             }
-            using (new Mutex(true, "TaskstintSetup", out first))
+            using (var one = new Mutex(true, "TaskstintSetup", out first))
             {
+                // A window closed a moment ago may still be exiting: give it time.
+                if (!first) try { first = one.WaitOne(5000); } catch (AbandonedMutexException) { first = true; }
                 if (!first) { if (!silent) MessageBox.Show(L.T("Taskstint Setup is already open."), "Taskstint"); return 3; }
                 SetCurrentProcessExplicitAppUserModelID("Taskstint.Setup");
                 if (!silent) { new Wizard(un, dir).Run(); return 0; }
